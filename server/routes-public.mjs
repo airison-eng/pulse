@@ -1691,7 +1691,7 @@ export function createPublicRouter(db) {
     const rows = db
       .prepare(`
         SELECT
-          a.id, a.starts_at, a.ends_at, a.status, a.title,
+          a.id, a.starts_at, a.ends_at, a.status, a.title, a.priority,
           a.checked_in_at, a.called_at, a.called_room,
           p.name AS patient_name,
           pr.name AS professional_name, pr.room_name AS professional_room_name
@@ -1717,6 +1717,7 @@ export function createPublicRouter(db) {
       serviceTitle: r.title,
       startsAt: r.starts_at,
       status: r.status,
+      priority: r.priority === "prioridade" ? "prioridade" : "normal",
       checkedInAt: r.checked_in_at,
       calledAt: r.called_at,
     }));

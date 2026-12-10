@@ -509,6 +509,29 @@
   color: var(--ok);
 }
 
+/* Atendimento preferencial: legivel a 5 metros, mesma cor do painel. */
+.tv-pill.is-prio {
+  border-color: #a78bfa;
+  background: #6d28d9;
+  color: #ffffff;
+}
+
+.tv-prio-pill {
+  align-self: center;
+  margin-left: 1.2rem;
+  padding: 0.35rem 1.1rem;
+  border-radius: 999px;
+  background: #6d28d9;
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  font-size: clamp(0.9rem, 1.4vw, 1.5rem);
+}
+
+.tv-page.tv-light .tv-prio-pill {
+  background: #5b21b6;
+}
+
 .tv-page.tv-light .tv-pill {
   border-color: var(--linha);
   color: var(--tinta-2);

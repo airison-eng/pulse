@@ -155,6 +155,8 @@ function formatFila(row, req) {
     startsAt: row.starts_at,
     status: row.status,
     risk: row.risk || "",
+    /** 'prioridade' (atendimento preferencial) ou 'normal', classificado pela recepcao. */
+    priority: row.priority === "prioridade" ? "prioridade" : "normal",
     channel: row.channel || "",
     arrivedAt: row.checked_in_at || null,
     calledAt: row.called_at || null,
@@ -361,6 +363,8 @@ export function createFilaRouter(db, { requireAuth, activeClinic, examesDir, ai 
       const lb = live.has(b.status) ? 0 : 1;
       if (la !== lb) return la - lb;
       if (la === 0 && RISK_ORDER[a.risk] !== RISK_ORDER[b.risk]) return RISK_ORDER[a.risk] - RISK_ORDER[b.risk];
+      // Mesmo risco: atendimento preferencial na frente (Lei 10.048/2000).
+      if (la === 0 && a.priority !== b.priority) return a.priority === "prioridade" ? -1 : 1;
       return String(a.arrivedAt || a.startsAt).localeCompare(String(b.arrivedAt || b.startsAt));
     });
     const clinicRow = db.prepare("SELECT escuta_inicial FROM clinics WHERE id = ?").get(req.clinic.id);
@@ -460,6 +464,23 @@ export function createFilaRouter(db, { requireAuth, activeClinic, examesDir, ai 
       risk,
       escuta.queixa,
       escuta.queixa,
+      nowIso(),
+      a.id,
+    );
+    return res.json({ item: formatFila(filaRow(a.id), req) });
+  });
+
+  /** Recepcao classifica o atendimento como normal ou prioridade (idoso, gestante, PCD, autista...). */
+  router.post("/fila/:id/prioridade", (req, res) => {
+    if (!hasAccess(req, "recepcao")) return deny(res);
+    const a = getAppt(req);
+    if (!a) return res.status(404).json({ error: "Atendimento não encontrado.", code: "NOT_FOUND" });
+    if (["completed", "no_show", "cancelled"].includes(a.status)) {
+      return res.status(409).json({ error: "Este atendimento já foi encerrado.", code: "INVALID_STATE" });
+    }
+    const prioridade = req.body?.prioridade === true || req.body?.prioridade === "prioridade";
+    db.prepare("UPDATE appointments SET priority = ?, updated_at = ? WHERE id = ?").run(
+      prioridade ? "prioridade" : "normal",
       nowIso(),
       a.id,
     );

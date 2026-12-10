@@ -224,6 +224,8 @@ export interface FilaItem {
   startsAt: string;
   status: FilaStatus;
   risk: Risk;
+  /** 'prioridade' = atendimento preferencial (idoso, gestante, PCD...), classificado pela recepcao. */
+  priority: "normal" | "prioridade";
   channel: string;
   arrivedAt: string | null;
   calledAt: string | null;
@@ -1913,6 +1915,9 @@ export const api = {
       request<{ item: FilaItem }>("/api/admin/fila", { method: "POST", body }),
     setConfig: (escutaInicial: boolean) => request<{ settings: { escutaInicial: boolean } }>("/api/admin/fila/config", { method: "PUT", body: { escutaInicial } }),
     naoAguardou: (id: string) => request<{ item: FilaItem }>(`/api/admin/fila/${encodeURIComponent(id)}/nao-aguardou`, { method: "POST", body: {} }),
+    /** Recepcao marca/desmarca atendimento preferencial (aparece na TV e na fala). */
+    prioridade: (id: string, prioridade: boolean) =>
+      request<{ item: FilaItem }>(`/api/admin/fila/${encodeURIComponent(id)}/prioridade`, { method: "POST", body: { prioridade } }),
     escuta: (id: string, body: Escuta & { risk?: Risk }) =>
       request<{ item: FilaItem }>(`/api/admin/fila/${encodeURIComponent(id)}/escuta`, { method: "POST", body }),
     iaMedico: () => request<{ podeUsar: boolean; configurada: boolean; dadosDaConsulta: boolean; modelo: string }>("/api/admin/fila/ia-medico"),

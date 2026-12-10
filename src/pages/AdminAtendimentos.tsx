@@ -2,6 +2,7 @@ import { FormaPagamento } from "../components/FormaPagamento";
 import { AssistenteIa } from "../components/AssistenteIa";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Accessibility,
   BellRing,
   CalendarPlus,
   CheckCircle2,
@@ -438,6 +439,7 @@ export const AdminAtendimentos: React.FC<{
                           {i.service} · {i.professional.name}
                         </span>
                         {i.risk && <span className={`at-risk-tag r-${i.risk}`}>{RISK_LABEL[i.risk]}</span>}
+                        {i.priority === "prioridade" && <span className="at-tag is-prio">prioridade</span>}
                         {i.escutaFeita && !clinical && <span className="at-tag">escuta feita</span>}
                         {needsEscuta && <span className="at-tag is-warn">aguarda escuta</span>}
                         {desk && pago && <span className="at-tag is-pago">pago ✓</span>}
@@ -476,6 +478,17 @@ export const AdminAtendimentos: React.FC<{
                       {desk && canAct.chegou && (i.status === "scheduled" || i.status === "confirmed") && (
                         <button type="button" className="btn btn-secondary btn-sm" disabled={busy === i.id} onClick={() => void act(i.id, () => api.admin.checkinAppointment(i.id), `${i.patient?.name || "Paciente"} na fila.`)}>
                           <LogIn size={14} /> Chegou
+                        </button>
+                      )}
+                      {desk && canAct.chegou && ["scheduled", "confirmed", "waiting", "called"].includes(i.status) && (
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${i.priority === "prioridade" ? "btn-primary" : "btn-ghost"}`}
+                          title={i.priority === "prioridade" ? "Remover prioridade" : "Marcar como prioridade (idoso, gestante, PCD...)"}
+                          disabled={busy === i.id}
+                          onClick={() => void act(i.id, () => api.fila.prioridade(i.id, i.priority !== "prioridade"), i.priority === "prioridade" ? "Prioridade removida." : "Marcado como prioridade.")}
+                        >
+                          <Accessibility size={14} /> {i.priority === "prioridade" ? "Prioridade ✓" : "Prioridade"}
                         </button>
                       )}
                       {nurse && canAct.escuta && LIVE.has(i.status) && i.status !== "in_progress" && (escutaLigada || space === "enfermagem") && (

@@ -254,6 +254,8 @@
 .at-risk-tag.r-amarelo { background: #f2b705; color: #3b2a00; }
 .at-risk-tag.r-verde { background: #22a45d; color: #fff; }
 .at-risk-tag.r-azul { background: #2f7bf6; color: #fff; }
+/* Atendimento preferencial (Lei 10.048/2000): roxo forte para nao confundir com o risco clinico. */
+.at-tag.is-prio { background: #6d28d9; color: #fff; }
 .at-vitals {
   display: flex;
   flex-wrap: wrap;

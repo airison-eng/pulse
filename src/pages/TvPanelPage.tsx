@@ -21,6 +21,8 @@ interface TvCallItem {
   serviceTitle: string;
   startsAt: string;
   status: string;
+  /** 'prioridade' = atendimento preferencial; entra na tela e na fala. */
+  priority?: "normal" | "prioridade";
   checkedInAt?: string | null;
   calledAt?: string | null;
 }
@@ -82,7 +84,8 @@ function speakAnnouncement(call: TvCallItem): void {
   try {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    const text = `Senha ${call.ticket.replace("-", " ")}. ${call.firstName || call.displayName}, favor comparecer ao ${call.room || "consultório"}.`;
+    const prioridade = call.priority === "prioridade" ? " Atendimento prioritário." : "";
+    const text = `Senha ${call.ticket.replace("-", " ")}.${prioridade} ${call.firstName || call.displayName}, favor comparecer ao ${call.room || "consultório"}.`;
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "pt-BR";
     utter.rate = 0.94;
@@ -441,6 +444,7 @@ export const TvPanelPage: React.FC<{ slug: string | null }> = ({ slug }) => {
               <div className="tv-ticket-row">
                 <span className="tv-ticket-tag">SENHA</span>
                 <span className="tv-ticket-giant">{current.ticket}</span>
+                {current.priority === "prioridade" && <span className="tv-prio-pill">PRIORIDADE</span>}
               </div>
               <h1 className="tv-name-giant">{current.displayName}</h1>
               <div className="tv-room-strip">
@@ -500,6 +504,7 @@ export const TvPanelPage: React.FC<{ slug: string | null }> = ({ slug }) => {
                     </div>
                     <div className="tv-queue-right">
                       <span className="tv-queue-time">{formatHour(item.startsAt)}</span>
+                      {item.priority === "prioridade" && <span className="tv-pill is-prio">Prioridade</span>}
                       <span className="tv-pill is-waiting">Aguardando</span>
                     </div>
                   </div>

@@ -708,6 +708,8 @@ export function openDatabase(dbPath = process.env.PULSO_DB_PATH || DEFAULT_DB_PA
   ensureColumn(db, "clinic_members", "accesses", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "clinic_members", "professional_id", "TEXT DEFAULT NULL");
   ensureColumn(db, "appointments", "risk", "TEXT NOT NULL DEFAULT ''");
+  // Classificacao da recepcao: 'normal' ou 'prioridade' (idoso, gestante, PCD, autista...).
+  ensureColumn(db, "appointments", "priority", "TEXT NOT NULL DEFAULT 'normal'");
   ensureColumn(db, "appointments", "escuta_json", "TEXT NOT NULL DEFAULT '{}'");
   ensureColumn(db, "appointments", "started_at", "TEXT DEFAULT NULL");
   ensureColumn(db, "appointments", "finished_at", "TEXT DEFAULT NULL");

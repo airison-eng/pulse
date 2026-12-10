@@ -429,6 +429,39 @@ try {
     assert.equal((await httpJson(`/api/admin/fila/${a.id}/pix`, { method: "POST", headers: enf, body: JSON.stringify({ amountCents: 1000 }) })).status, 403);
     assert.equal((await httpJson(`/api/admin/fila/${a.id}/pix`, { method: "POST", headers: rec, body: JSON.stringify({ amountCents: 50 }) })).status, 400);
   });
+
+  await test("Prioridade: recepcao classifica, entra na frente da fila e a TV recebe a classificacao", async () => {
+    const entrar = async (as) => {
+      const r = await httpJson("/api/auth/demo-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ as }) });
+      return { "Content-Type": "application/json", Cookie: (r.headers.get("set-cookie") || "").split(";")[0] };
+    };
+    const rec = await entrar("recepcao");
+    const itens = (await httpJson("/api/admin/fila", { headers: rec })).json.items;
+    const alvo = itens.find((i) => i.status === "waiting") || itens.find((i) => ["scheduled", "confirmed"].includes(i.status));
+    assert.ok(alvo, "precisa de um atendimento na fila");
+    assert.equal(alvo.priority, "normal", "todo atendimento comeca normal");
+
+    const set = await httpJson(`/api/admin/fila/${alvo.id}/prioridade`, { method: "POST", headers: rec, body: JSON.stringify({ prioridade: true }) });
+    assert.equal(set.status, 200, JSON.stringify(set.json));
+    assert.equal(set.json.item.priority, "prioridade");
+    const depois = (await httpJson("/api/admin/fila", { headers: rec })).json.items;
+    assert.equal(depois.find((i) => i.id === alvo.id).priority, "prioridade");
+
+    // TV: a classificacao vai junto no item (nome/senha e dado pessoal, por isso exige o codigo).
+    const chave = await httpJson(`/api/admin/tv/chave?slug=${clinicA.slug}`, { headers: { Cookie: adminCookie, "X-Clinic-Id": clinicA.id } });
+    const tv = await httpJson(`/api/public/tv/${clinicA.slug}?k=${encodeURIComponent(chave.json.key)}`);
+    assert.equal(tv.status, 200);
+    const naTv = [...(tv.json.waitingQueue || []), ...(tv.json.upcoming || [])].find((i) => i.id === alvo.id);
+    assert.ok(naTv, "o atendimento precisa aparecer na TV");
+    assert.equal(naTv.priority, "prioridade", "a TV precisa receber a prioridade");
+
+    // Enfermagem nao classifica; a recepcao volta ao normal.
+    const enf = await entrar("enfermagem");
+    assert.equal((await httpJson(`/api/admin/fila/${alvo.id}/prioridade`, { method: "POST", headers: enf, body: JSON.stringify({ prioridade: false }) })).status, 403);
+    const volta = await httpJson(`/api/admin/fila/${alvo.id}/prioridade`, { method: "POST", headers: rec, body: JSON.stringify({ prioridade: false }) });
+    assert.equal(volta.json.item.priority, "normal");
+  });
+
   await test("Fluxo E2E completo: Agendamento Publico -> Double-Booking 409 -> Confirmacao -> Triagem -> ICS -> Proposta -> Pix -> Metricas do Raio-X", async () => {
     const pub = await httpJson(`/api/public/clinic/${clinicA.slug}`);
     assert.equal(pub.status, 200);
