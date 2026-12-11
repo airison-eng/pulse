@@ -20,7 +20,7 @@
     "@fontsource-variable/manrope": "^5.3.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.2.5",
     "@fontsource/ibm-plex-mono": "^5.2.5",
-    "@whiskeysockets/baileys": "^6.7.24",
+    "@whiskeysockets/baileys": "^7.2.1",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "html2pdf.js": "^0.14.0",

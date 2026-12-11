@@ -162,7 +162,8 @@ export function createWhatsAppService(db, { dataDir = process.env.PULSO_WHATSAPP
       const mod = await import("@whiskeysockets/baileys");
       const pino = (await import("pino")).default;
       const QRCode = (await import("qrcode")).default;
-      baileysLib = { mod, makeWASocket: mod.default, pino, QRCode };
+      // Baileys 6.7 exporta makeWASocket como default; versoes novas (6.17+) como nomeado.
+      baileysLib = { mod, makeWASocket: typeof mod.makeWASocket === "function" ? mod.makeWASocket : mod.default, pino, QRCode };
     }
     return baileysLib;
   }
@@ -611,7 +612,7 @@ export function createWhatsAppService(db, { dataDir = process.env.PULSO_WHATSAPP
         version,
         auth: state,
         printQRInTerminal: false,
-        logger: pino({ level: "silent" }),
+        logger: pino({ level: process.env.PULSO_WA_LOG || "silent" }),
         browser: ["Pulso", "Chrome", "1.0.0"],
         syncFullHistory: false,
       });
@@ -634,9 +635,11 @@ export function createWhatsAppService(db, { dataDir = process.env.PULSO_WHATSAPP
           s.qrDataUrl = null;
           s.lastError = null;
           s.connectedUser = { id: sock?.user?.id || "", name: sock?.user?.name || "WhatsApp conectado" };
+          log.log?.("[whatsapp] conectado.");
         }
         if (connection === "close") {
           const code = lastDisconnect?.error?.output?.statusCode;
+          log.log?.(`[whatsapp] conexao fechada (codigo ${code || "?"}).`);
           s.status = "disconnected";
           s.qrDataUrl = null;
           s.connectedUser = null;
@@ -654,6 +657,9 @@ export function createWhatsAppService(db, { dataDir = process.env.PULSO_WHATSAPP
       });
 
       sock.ev.on("messages.upsert", async ({ messages, type }) => {
+        if (process.env.PULSO_WA_LOG) {
+          log.log?.(`[whatsapp] messages.upsert tipo=${type} quantidade=${messages?.length || 0}`);
+        }
         if (type !== "notify" && type !== "append") return;
         for (const m of messages) {
           try {
@@ -704,6 +710,7 @@ export function createWhatsAppService(db, { dataDir = process.env.PULSO_WHATSAPP
     } catch (err) {
       s.status = "disconnected";
       s.lastError = err?.message || "Falha ao iniciar o WhatsApp.";
+      log.error?.("[whatsapp] falha ao conectar:", err?.message || err);
     }
     return baileysState(clinicId);
   }
