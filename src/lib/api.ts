@@ -1452,6 +1452,14 @@ export interface ModeloIa {
   sugerido: boolean;
 }
 
+/** Transcricao de audio recebido no WhatsApp (Groq/OpenAI). A chave nunca vem na resposta. */
+export interface TranscricaoConfig {
+  provider: string;
+  modelo: string;
+  configurada: boolean;
+  providers: { id: string; label: string; model: string }[];
+}
+
 export interface GastosIa {
   dolar: number;
   tetoCents: number;
@@ -1826,7 +1834,9 @@ export const api = {
         body: { text },
       }),
     getAi: () =>
-      request<{ provider: AiProviderConfig; settings: AiSettings; repliesToday: number; agents: WaAgent[]; gastos: GastosIa; modeloPadrao: string; catalogo: ModeloIa[] }>("/api/admin/whatsapp/ai"),
+      request<{ provider: AiProviderConfig; settings: AiSettings; repliesToday: number; agents: WaAgent[]; gastos: GastosIa; modeloPadrao: string; catalogo: ModeloIa[]; transcricao: TranscricaoConfig }>("/api/admin/whatsapp/ai"),
+    saveTranscricao: (body: { provider?: string; chave?: string; modelo?: string }) =>
+      request<TranscricaoConfig>("/api/admin/whatsapp/transcricao", { method: "PUT", body }),
     gastosIa: () => request<GastosIa>("/api/admin/whatsapp/ai/gastos"),
     saveAiProvider: (body: { provider: AiProviderId; apiKey?: string; model?: string; baseUrl?: string }) =>
       request<AiProviderConfig>("/api/admin/whatsapp/ai/provider", { method: "PUT", body }),

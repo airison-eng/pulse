@@ -462,6 +462,46 @@ try {
     assert.equal(volta.json.item.priority, "normal");
   });
 
+  await test("Transcricao de audio: chave cifrada, provedor simulado devolve o texto e sem provedor nao tenta", async () => {
+    const http = await import("node:http");
+    const { getTranscricaoConfig, saveTranscricaoConfig, transcreverAudio } = await import("../server/transcricao.mjs");
+    const chamadas = [];
+    const stt = http.createServer((req, res) => {
+      let b = "";
+      req.on("data", (c) => (b += c));
+      req.on("end", () => {
+        chamadas.push({ url: req.url, auth: req.headers.authorization || "", tam: b.length });
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ text: "Quero marcar uma consulta" }));
+      });
+    });
+    stt.listen(0, "127.0.0.1");
+    await new Promise((r) => stt.once("listening", r));
+    const anterior = process.env.PULSO_STT_URL;
+    process.env.PULSO_STT_URL = `http://127.0.0.1:${stt.address().port}/v1/audio/transcriptions`;
+    try {
+      const salvo = saveTranscricaoConfig(db, clinicA.id, { provider: "groq", chave: "gsk_teste_123" });
+      assert.equal(salvo.provider, "groq");
+      assert.equal(salvo.configurada, true);
+      assert.ok(!JSON.stringify(salvo).includes("gsk_teste_123"), "a chave nao pode voltar para a tela");
+      const cru = db.prepare("SELECT config_enc FROM clinic_ai WHERE clinic_id = ?").get(clinicA.id).config_enc;
+      assert.ok(!String(cru).includes("gsk_teste_123"), "a chave precisa ficar cifrada no banco");
+
+      const texto = await transcreverAudio(db, clinicA.id, Buffer.from("audio-falso"), "audio/ogg; codecs=opus");
+      assert.equal(texto, "Quero marcar uma consulta");
+      assert.equal(chamadas.length, 1);
+      assert.ok(chamadas[0].auth.startsWith("Bearer "));
+      assert.ok(chamadas[0].tam > 100, "multipart com o audio");
+
+      saveTranscricaoConfig(db, clinicA.id, { provider: "", chave: "", modelo: "" });
+      assert.equal(getTranscricaoConfig(db, clinicA.id).provider, "");
+    } finally {
+      if (anterior === undefined) delete process.env.PULSO_STT_URL;
+      else process.env.PULSO_STT_URL = anterior;
+      stt.close();
+    }
+  });
+
   await test("Fluxo E2E completo: Agendamento Publico -> Double-Booking 409 -> Confirmacao -> Triagem -> ICS -> Proposta -> Pix -> Metricas do Raio-X", async () => {
     const pub = await httpJson(`/api/public/clinic/${clinicA.slug}`);
     assert.equal(pub.status, 200);

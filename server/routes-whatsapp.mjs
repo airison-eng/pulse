@@ -4,6 +4,10 @@ import { conversationScope } from "./atendimento.mjs";
 import { recordRecoveryAction } from "./routes-growth.mjs";
 import { generatePixPayload, makePixTxid } from "./pix.mjs";
 import { audit, origemDoPainel } from "./security.mjs";
+import {
+  getPublicTranscricaoConfig,
+  saveTranscricaoConfig,
+} from "./transcricao.mjs";
 
 function sendError(res, err, fallback = "Erro no WhatsApp.") {
   const status = Number(err?.status) || 500;
@@ -253,7 +257,25 @@ export function createWhatsAppAdminRouter(db, wa, ai, team) {
       gastos: ai.gastos(req.clinic.id),
       modeloPadrao: ai.getProviderModel(req.clinic.id),
       catalogo: ai.catalogo(req.clinic.id),
+      transcricao: getPublicTranscricaoConfig(db, req.clinic.id),
     });
+  });
+
+  /** Transcricao de audio do WhatsApp (Groq/OpenAI): a chave nunca volta para a tela. */
+  router.get("/transcricao", (req, res) => {
+    if (!requireManager(req, res)) return;
+    res.json(getPublicTranscricaoConfig(db, req.clinic.id));
+  });
+
+  router.put("/transcricao", (req, res) => {
+    if (!requireManager(req, res)) return;
+    try {
+      const out = saveTranscricaoConfig(db, req.clinic.id, req.body || {});
+      audit(db, req, "whatsapp.transcricao_saved", { meta: { provider: out.provider } });
+      res.json(out);
+    } catch (err) {
+      sendError(res, err);
+    }
   });
 
   /** Gasto com IA (Financeiro). */

@@ -16,6 +16,7 @@ import { makeId, normalizePhoneDigits } from "./db.mjs";
 import { safeFetch } from "./net-guard.mjs";
 import { decryptJson, encryptJson } from "./secrets.mjs";
 import { isProduction } from "./security.mjs";
+import { transcreverAudio } from "./transcricao.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_DATA_DIR = path.resolve(__dirname, "..", "data", "whatsapp");
@@ -575,7 +576,20 @@ export function createWhatsAppService(db, { dataDir = process.env.PULSO_WHATSAPP
     const file = `wa_${String(m.key.id).replace(/[^\w-]/g, "").slice(0, 80)}.${MEDIA_EXT[mimetype] || "bin"}`;
     fs.writeFileSync(path.join(dir, file), buffer, { mode: 0o600 });
     const caption = String(part.caption || "").trim();
-    if (kind === "audio") return { text: "🎤 Áudio", meta: { media: { kind, file, mimetype } } };
+    if (kind === "audio") {
+      // Igual ao ZapFlow: tenta transcrever o audio (Groq/OpenAI configurados na clinica);
+      // o texto transcrito vira a mensagem do paciente e a IA responde a pergunta.
+      let transcricao = null;
+      try {
+        transcricao = await transcreverAudio(db, clinicId, buffer, part.mimetype || mimetype);
+      } catch (err) {
+        log.error?.("[whatsapp] falha ao transcrever áudio:", err?.message || err);
+      }
+      return {
+        text: transcricao || "🎤 Áudio (não foi possível transcrever)",
+        meta: { media: { kind, file, mimetype }, transcription: transcricao },
+      };
+    }
     if (kind === "image") return { text: caption || "📷 Imagem", meta: { media: { kind, file, mimetype, caption } } };
     return {
       text: caption || `📄 ${part.fileName || "Documento"}`,

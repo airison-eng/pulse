@@ -664,7 +664,13 @@ ${settings.instructions ? `\nINSTRUÇÕES DA CLÍNICA:\n${settings.instructions}
         meta = JSON.parse(r.meta_json || "{}");
       } catch {}
       const role = r.direction === "in" ? "user" : "assistant";
-      const content = meta.media && r.direction === "in" ? `[${meta.media.kind === "audio" ? "mandou um áudio" : meta.media.kind === "image" ? "mandou uma imagem" : "mandou um documento"}] ${meta.media.caption || ""}`.trim() : r.body;
+      // Audio transcrito vira texto normal para a IA: o que ela precisa e a pergunta do paciente.
+      const audioTranscrito = meta.media?.kind === "audio" ? String(meta.transcription || r.body || "").trim() : "";
+      const content = meta.media && r.direction === "in"
+        ? meta.media.kind === "audio"
+          ? audioTranscrito || "[mandou um áudio que não foi possível transcrever]"
+          : `[${meta.media.kind === "image" ? "mandou uma imagem" : "mandou um documento"}] ${meta.media.caption || ""}`.trim()
+        : r.body;
       if (!content) continue;
       // Une mensagens seguidas do mesmo lado (o Claude exige alternancia).
       if (msgs.length && msgs[msgs.length - 1].role === role) msgs[msgs.length - 1].content += `\n${content}`;

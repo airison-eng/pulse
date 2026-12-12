@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Bot, CheckCircle2, Loader2, Plus, Save, ShieldCheck, Stethoscope, Trash2, Zap } from "lucide-react";
-import { api, ApiError, type AiProviderConfig, type AiProviderId, type AiSettings } from "../lib/api";
+import { Bot, CheckCircle2, Loader2, Mic, Plus, Save, ShieldCheck, Stethoscope, Trash2, Zap } from "lucide-react";
+import { api, ApiError, type AiProviderConfig, type AiProviderId, type AiSettings, type TranscricaoConfig } from "../lib/api";
 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -17,7 +17,9 @@ export const AiAssistantPanel: React.FC<{ clinicId?: string; onNotice: (tone: "o
     model: "",
     baseUrl: "",
   });
-  const [busy, setBusy] = useState<"" | "provider" | "test" | "settings">("");
+  const [busy, setBusy] = useState<"" | "provider" | "test" | "settings" | "transcricao">("");
+  const [transcricao, setTranscricao] = useState<TranscricaoConfig | null>(null);
+  const [stt, setStt] = useState<{ provider: string; chave: string; modelo: string }>({ provider: "", chave: "", modelo: "" });
 
   const load = useCallback(async () => {
     try {
@@ -26,6 +28,8 @@ export const AiAssistantPanel: React.FC<{ clinicId?: string; onNotice: (tone: "o
       setSettings(r.settings);
       setRepliesToday(r.repliesToday);
       setForm({ provider: r.provider.provider || "", apiKey: "", model: r.provider.model, baseUrl: r.provider.baseUrl });
+      setTranscricao(r.transcricao);
+      setStt({ provider: r.transcricao.provider, chave: "", modelo: r.transcricao.modelo });
     } catch (err) {
       onNotice("err", err instanceof ApiError ? err.message : "Não foi possível carregar a IA.");
     }
@@ -56,6 +60,21 @@ export const AiAssistantPanel: React.FC<{ clinicId?: string; onNotice: (tone: "o
       onNotice("ok", "IA conectada. Use o botão Testar para conferir.");
     } catch (err) {
       onNotice("err", err instanceof ApiError ? err.message : "Não foi possível salvar.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function saveTranscricao(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy("transcricao");
+    try {
+      const out = await api.whatsapp.saveTranscricao({ provider: stt.provider, chave: stt.chave, modelo: stt.modelo });
+      setTranscricao(out);
+      setStt((s) => ({ ...s, chave: "" }));
+      onNotice("ok", out.configurada ? "Transcrição de áudio ativa." : "Transcrição salva. Informe a chave para ativar.");
+    } catch (err) {
+      onNotice("err", err instanceof ApiError ? err.message : "Não foi possível salvar a transcrição.");
     } finally {
       setBusy("");
     }
@@ -181,6 +200,81 @@ export const AiAssistantPanel: React.FC<{ clinicId?: string; onNotice: (tone: "o
           {provider.configured && (
             <span className="wa-ok-inline">
               <CheckCircle2 size={15} /> {provider.providers.find((p) => p.id === provider.provider)?.label} conectada
+            </span>
+          )}
+        </div>
+      </form>
+
+      <form className="panel wa-config" onSubmit={saveTranscricao}>
+        <div>
+          <p className="panel-title">
+            <Mic size={17} /> Transcrição de áudio
+          </p>
+          <p className="panel-sub">
+            Quando o paciente manda áudio no WhatsApp, ele é transcrito e a IA responde à pergunta. Sem
+            provedor, o áudio entra como “🎤 Áudio”.
+          </p>
+        </div>
+        <div className="wa-fields">
+          <div className="field">
+            <label className="field-label" htmlFor="stt-provider">Provedor</label>
+            <select
+              id="stt-provider"
+              className="input"
+              value={stt.provider}
+              onChange={(e) => setStt((s) => ({ ...s, provider: e.target.value, modelo: "" }))}
+            >
+              <option value="">— Desligada —</option>
+              {(transcricao?.providers || []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {stt.provider && (
+            <>
+              <div className="field">
+                <label className="field-label" htmlFor="stt-key">Chave de API</label>
+                <input
+                  id="stt-key"
+                  className="input"
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={
+                    transcricao?.configurada && transcricao.provider === stt.provider
+                      ? "•••••••• salva (deixe em branco para manter)"
+                      : "Cole a chave aqui"
+                  }
+                  value={stt.chave}
+                  onChange={(e) => setStt((s) => ({ ...s, chave: e.target.value }))}
+                />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="stt-model">Modelo</label>
+                <input
+                  id="stt-model"
+                  className="input"
+                  spellCheck={false}
+                  placeholder={transcricao?.providers.find((p) => p.id === stt.provider)?.model || "padrão do provedor"}
+                  value={stt.modelo}
+                  onChange={(e) => setStt((s) => ({ ...s, modelo: e.target.value }))}
+                />
+              </div>
+            </>
+          )}
+        </div>
+        <p className="field-hint">
+          <ShieldCheck size={13} /> A chave fica criptografada no banco e nunca volta para esta tela.
+        </p>
+        <div className="wa-config-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy !== ""}>
+            <Save size={16} /> Salvar transcrição
+          </button>
+          {transcricao?.configurada && (
+            <span className="wa-ok-inline">
+              <CheckCircle2 size={15} /> Transcrição ativa
             </span>
           )}
         </div>
