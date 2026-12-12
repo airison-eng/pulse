@@ -228,9 +228,14 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const bodyScrollRef = useRef<HTMLDivElement | null>(null);
   const todayStr = useMemo(() => getSaoPauloTodayStr(), [open]);
 
-  // Inicializa o wizard ao abrir a gaveta
+  // Inicializa o wizard ao abrir a gaveta. Nao reinicia depois de um agendamento:
+  // o refresh da clinica troca services/professionals e apagava a tela de confirmacao.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setBookedResult(null);
+      return;
+    }
+    if (bookedResult) return;
 
     const validService =
       initialServiceId && services.some((s) => s.id === initialServiceId)
@@ -263,7 +268,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     } else {
       setStep(1);
     }
-  }, [open, initialServiceId, initialProfessionalId, services, professionals]);
+  }, [open, initialServiceId, initialProfessionalId, services, professionals, bookedResult]);
 
   // Travamento de scroll no body + tecla Escape
   useEffect(() => {
@@ -1131,12 +1136,16 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 <div>
                   <strong>
                     {bookedResult.pix
-                      ? "Pré-reserva criada · pague o sinal Pix para blindar seu horário"
-                      : "Agendamento confirmado na agenda"}
+                      ? "Agendamento registrado! Pague o sinal Pix para garantir seu horário"
+                      : "Agendamento confirmado!"}
                   </strong>
                   <p>
                     {bookedResult.patient.name} ·{" "}
                     {formatFriendlyDateTime(bookedResult.appointment.startsAt)}
+                  </p>
+                  <p className="cl-bk-success-note">
+                    Guarde o link de confirmação abaixo — com ele você confirma a presença,
+                    reagenda ou preenche a pré-triagem quando quiser.
                   </p>
                 </div>
               </div>

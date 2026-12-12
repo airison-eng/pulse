@@ -2608,6 +2608,12 @@
   color: var(--cl-tinta-2);
 }
 
+.cl-bk-success-note {
+  margin-top: var(--sp-2) !important;
+  line-height: 1.5;
+  color: var(--cl-tinta-2);
+}
+
 .cl-bk-pix-box {
   padding: var(--sp-5);
   border-radius: var(--raio-card);
