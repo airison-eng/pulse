@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  HeartHandshake,
   Kanban,
   Landmark,
   LogOut,
@@ -172,13 +171,6 @@ const ALL_NAV_ITEMS: NavDef[] = [
     shortDesc: "Clonar clínicas-demo, chaves API v1 e webhooks",
     group: "crescimento",
     icon: Building2,
-  },
-  {
-    id: "pedagio",
-    label: "Pedágio",
-    shortDesc: "Siga no X, entre no site e, se ajudou, um cafezinho",
-    group: "crescimento",
-    icon: HeartHandshake,
   },
   {
     id: "consulta",
