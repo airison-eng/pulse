@@ -219,6 +219,18 @@ h3,
   width: 100%;
   opacity: 0;
   cursor: pointer;
+  color: var(--sidebar-ink);
+  background-color: var(--sidebar-surface);
+  color-scheme: light;
+}
+
+.px-clinic-select option {
+  color: var(--sidebar-ink);
+  background-color: var(--sidebar-surface);
+}
+
+[data-theme="dark"] .px-clinic-select {
+  color-scheme: dark;
 }
 
 .px-clinic-select:disabled {

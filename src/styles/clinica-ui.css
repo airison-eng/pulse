@@ -251,5 +251,3 @@
 }
 .fx-brand-mark:has(.pulso-mascote)::after { display: none; }
 .pulso-mascote { display: block; flex: none; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(31, 86, 255, 0.28)); user-select: none; }
-.auth-rail-mark:has(.pulso-mascote) { width: 48px; height: 48px; border-radius: 15px; background: #fff; box-shadow: 0 8px 18px -8px rgba(5, 20, 70, 0.45); }
-.auth-rail-mark .pulso-mascote { width: 36px; height: 36px; filter: none; }

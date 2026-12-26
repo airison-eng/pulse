@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowRight,
-  Check,
   Eye,
   EyeOff,
   ExternalLink,
   Moon,
-  ShieldCheck,
   Sun,
 } from "lucide-react";
 import { api, ApiError, type AuthMeResponse } from "../lib/api";
@@ -150,70 +148,20 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   }, []);
 
   return (
-    <div className="auth-stage">
-      <div className="auth-shell">
-        <aside className="auth-rail" aria-label="Resumo do Pulso">
-          <div className="auth-rail-top">
-            <div className="auth-rail-brand">
-              <span className="auth-rail-mark">
+    <div className="auth-stage auth-lean-stage">
+      <div className="auth-shell auth-lean-shell">
+        <main className="auth-form-pane auth-lean-pane">
+          <div className="auth-lean-top">
+            <div className="auth-lean-brand">
+              <span className="auth-lean-mark">
                 <PulsoLogo size={22} />
               </span>
               <span>Pulso</span>
             </div>
 
-            <h1 className="auth-rail-title">
-              Cadeira cheia no particular. Zero glosa no SUS.
-            </h1>
-
-            <p className="auth-rail-desc">
-              Agenda blindada com sinal no Pix, CRM de orçamentos parados, prontuário CID-10/SIGTAP
-              e inteligência mensal DATASUS para credenciamento em Prefeituras.
-            </p>
-
-            <ul className="auth-rail-list">
-              <li>
-                <Check size={16} strokeWidth={2.2} style={{ flex: "none", marginTop: 2 }} />
-                <span>Sinal no Pix padrão BACEN gerado na hora do agendamento no site.</span>
-              </li>
-              <li>
-                <Check size={16} strokeWidth={2.2} style={{ flex: "none", marginTop: 2 }} />
-                <span>Radar de Recuperação com fila de no-show, orçamentos parados e retornos.</span>
-              </li>
-              <li>
-                <Check size={16} strokeWidth={2.2} style={{ flex: "none", marginTop: 2 }} />
-                <span>Base oficial DATASUS/SIGTAP com diff mensal, anti-glosa e dossiê A4.</span>
-              </li>
-            </ul>
-          </div>
-
-          <div className="auth-rail-foot">
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <ShieldCheck size={14} strokeWidth={2} />
-              Sessão HttpOnly · senha scrypt · proteção anti-força-bruta
-            </span>
-            <span>Open-source MIT · roda 100% local em SQLite</span>
-          </div>
-        </aside>
-
-        <main className="auth-form-pane">
-          <div className="auth-form-top">
-            <div>
-              <p className="page-eyebrow">
-                {needsSetup ? "Instalação inicial" : "Painel administrativo"}
-              </p>
-              <h2 className="auth-form-title">
-                {needsSetup ? "Criar conta administradora." : "Entrar na operação."}
-              </h2>
-              <p className="auth-form-sub">
-                {needsSetup
-                  ? "Defina o responsável da instalação. Leva menos de 30 segundos."
-                  : "Acesse o Raio-X, a Agenda Blindada, o CRM e o Radar SUS."}
-              </p>
-            </div>
-
             <button
               type="button"
-              className="pulso-icon-btn"
+              className="auth-lean-theme"
               onClick={onToggleTheme}
               aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
               title={theme === "dark" ? "Tema claro" : "Tema escuro"}
@@ -222,13 +170,22 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             </button>
           </div>
 
+          <div className="auth-lean-head">
+            <p className="page-eyebrow">
+              {needsSetup ? "Instalação inicial" : "Painel administrativo"}
+            </p>
+            <h1 className="auth-lean-title">
+              {needsSetup ? "Criar conta administradora." : "Entrar na operação."}
+            </h1>
+          </div>
+
           {error && (
             <div className="auth-error" role="alert">
               {error}
             </div>
           )}
 
-          <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          <form className="auth-form auth-lean-form" onSubmit={handleSubmit} noValidate>
             {needsSetup && setupTokenRequired && (
               <div className="field">
                 <label className="field-label" htmlFor="auth-setup-token">
@@ -361,7 +318,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
 
             <button
               type="submit"
-              className="btn btn-primary btn-lg"
+              className="btn btn-primary auth-lean-submit"
               disabled={busy || Boolean(demoBusy)}
             >
               <span>
@@ -371,19 +328,19 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                     : "Entrando..."
                   : needsSetup
                     ? "Criar conta e abrir o Pulso"
-                    : "Entrar com e-mail e senha"}
+                    : "Entrar"}
               </span>
               <ArrowRight size={18} strokeWidth={2} />
             </button>
           </form>
 
-          <p className="auth-legal">
+          <p className="auth-legal auth-lean-legal">
             Ao usar o Pulso você concorda com os{" "}
             <a href="/termos-de-uso.html" target="_blank" rel="noopener noreferrer">termos de uso</a> e o{" "}
             <a href="/privacidade.html" target="_blank" rel="noopener noreferrer">aviso de privacidade</a>.
           </p>
 
-          <div className="auth-links-row">
+          <div className="auth-links-row auth-lean-links">
             <a
               className="auth-text-link"
               href="/"
